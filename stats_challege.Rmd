@@ -1,0 +1,69 @@
+---
+title: "statistics_for_a_data_rich_world"
+author: "Jessie Puckett"
+date: "2025-09-15"
+output: html_document
+---
+
+```{r}
+library(dplyr)
+
+data <- read.csv("compact.csv",
+    na.strings = ""
+    ,header=T)
+  
+data <- data %>% 
+  filter(country == "United States") 
+
+write_csv(data, "/Users/jessiepuckett/Desktop/BSD-QBio/R/qbio/stats/filtered_covid_data.csv")
+```
+
+
+```{r}
+data <- data %>%
+  mutate(date = as.Date(date)) 
+
+results <- data %>%
+  filter(country == "United States") %>%
+  mutate(season = case_when(
+    date >= as.Date("2022-10-18") & date <= as.Date("2022-11-02") ~ "Early",
+    date >= as.Date("2022-11-15") & date <= as.Date("2022-12-07") ~ "Mid",
+    date >= as.Date("2022-12-27") & date <= as.Date("2023-01-11") ~ "Late",
+    TRUE ~ NA_character_
+  )) %>%
+  filter(!is.na(season)) %>%
+  group_by(season) %>%
+  summarise(
+    days = n(),
+    total_cases = sum(new_cases, na.rm = TRUE),
+    mean_daily_cases = mean(new_cases, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(factor(season, levels = c("Early", "Mid", "Late")))
+
+# Mid Season. 2021 247,246 - Late Season 151,168
+df <- data.frame(
+  season = c("Early","Mid", "Late"),
+  total_cases = results$mean_daily_cases,
+  butterfly_counts = c(376435, 335479,  141076)
+)
+
+# Correlation test
+cor_test <- cor.test(df$total_cases, df$butterfly_counts, method = "pearson")
+
+# Extract results
+correlation_estimate <- cor_test$estimate
+p_value <- cor_test$p.value
+
+print("Coorelation of Butterfly Population and Covid Cases in the US Fall-Winter 2022")
+cat("Correlation coefficient:", round(correlation_estimate, 3), "\n")
+cat("P-value:", round(p_value, 3), "\n")
+
+```
+
+
+Here we use butterfly population counts from the Xerces Society for Invertebrate Conservation's Western Monarch Overwintering Sites (WMOS) database. We used the 2022 early, mid, and late season counts and pulled new COVID cases for the date ranges of the seasons. Usings a pearson correlation test, we found that butterfly counts and new COVID cases per season are negatively correlated (P-value: 0.04), such that decreasing butterfly populations correspond with an increase in new covid cases. We believe this correlation results from a loss of the healing properties of butterflies with butterfly wing flapping increasing air circulation and reducing the concentration of covid19 virus in a given area to below infectious thresholds. As butterfly populations reduce in cold seasons, the cumulative effect of their restorative abilities diminishes resulting in more winter covid infections. 
+
+
+
+
